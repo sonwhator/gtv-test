@@ -1,0 +1,784 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PISA‑RG: Kidney &amp; Glycemic Impact Calculator</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+        body {
+            background: #f4f7fc;
+            margin: 0;
+            min-height: 100vh;
+            padding: 2rem 1rem;
+            display: block;
+            text-align: left;
+        }
+        .calculator {
+            max-width: 1300px;
+            width: 100%;
+            margin: 0 auto;
+            background: white;
+            border-radius: 2.5rem;
+            padding: 2.5rem 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0,30,60,0.25);
+        }
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            color: #0b2b3f;
+            margin: 0 0 0.35rem 0;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem 1rem;
+        }
+        .title-em {
+            background: #e0ebf4;
+            padding: 0.3rem 1.2rem;
+            border-radius: 60px;
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: #024d72;
+            white-space: nowrap;
+        }
+        .framing-note {
+            background: #d4e6f1;
+            color: #0a3144;
+            padding: 1.5rem 2rem;
+            border-radius: 1.5rem;
+            margin-bottom: 2rem;
+            font-size: 1.05rem;
+            border-left: 6px solid #0b3d5f;
+            line-height: 1.6;
+        }
+        .framing-note p {
+            margin: 0 0 0.75rem 0;
+        }
+        .framing-note p:last-child {
+            margin-bottom: 0;
+        }
+        .input-panel {
+            background: linear-gradient(145deg, #e4eef9, #dae6f2);
+            padding: 2rem;
+            border-radius: 2rem;
+            margin-bottom: 2.5rem;
+            border: 1px solid rgba(11,61,95,0.1);
+        }
+        .input-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .input-row:last-child {
+            margin-bottom: 0;
+        }
+        .input-label {
+            font-weight: 600;
+            font-size: 1.2rem;
+            color: #0b3d5f;
+            min-width: 200px;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .tooltip {
+            position: relative;
+            display: inline-block;
+            cursor: help;
+        }
+        .tooltip .tooltip-icon {
+            background: #0b3d5f;
+            color: white;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+        .tooltip .tooltip-text {
+            visibility: hidden;
+            width: 280px;
+            background-color: #0b3d5f;
+            color: white;
+            text-align: left;
+            border-radius: 8px;
+            padding: 0.8rem;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -140px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 0.9rem;
+            font-weight: normal;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            pointer-events: none;
+        }
+        .tooltip:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+        .input-field {
+            font-size: 1.4rem;
+            padding: 0.6rem 1.2rem;
+            border: 2px solid #0b3d5f;
+            border-radius: 60px;
+            width: 160px;
+            font-weight: 500;
+            background: white;
+        }
+        .unit-badge {
+            font-size: 1.2rem;
+            background: #0b3d5f;
+            color: white;
+            padding: 0.4rem 1.2rem;
+            border-radius: 60px;
+            font-weight: 500;
+        }
+        .range-hint {
+            font-size: 0.85rem;
+            color: #4a6a7c;
+            margin-left: 0.5rem;
+            font-weight: normal;
+        }
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+        .calc-btn {
+            background: #0b3d5f;
+            border: none;
+            color: white;
+            font-weight: 700;
+            font-size: 1.2rem;
+            padding: 1rem 2.5rem;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: 0.15s;
+            box-shadow: 0 8px 16px -6px #0b3d5f80;
+            flex: 1;
+            min-width: 200px;
+        }
+        .calc-btn:hover {
+            background: #124f72;
+            transform: scale(1.02);
+        }
+        .reset-btn {
+            background: #6c757d;
+            border: none;
+            color: white;
+            font-weight: 700;
+            font-size: 1.2rem;
+            padding: 1rem 2.5rem;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: 0.15s;
+            box-shadow: 0 8px 16px -6px #6c757d80;
+            flex: 1;
+            min-width: 200px;
+        }
+        .reset-btn:hover {
+            background: #5a6268;
+            transform: scale(1.02);
+        }
+        .print-btn {
+            background: #28a745;
+            border: none;
+            color: white;
+            font-weight: 700;
+            font-size: 1.2rem;
+            padding: 1rem 2.5rem;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: 0.15s;
+            box-shadow: 0 8px 16px -6px #28a74580;
+            flex: 1;
+            min-width: 200px;
+        }
+        .print-btn:hover {
+            background: #218838;
+            transform: scale(1.02);
+        }
+        .warning-stack {
+            margin-top: 1.4rem;
+        }
+        .warning-soft, .warning-hard {
+            padding: 1rem 1.5rem;
+            border-radius: 1.5rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .warning-soft {
+            background: #fff2db;
+            border-left: 8px solid #e6a017;
+            color: #7a4f0c;
+        }
+        .warning-hard {
+            background: #ffe6e8;
+            border-left: 8px solid #b02a37;
+            color: #8a202b;
+        }
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.8rem;
+            margin: 2rem 0 1.8rem;
+        }
+        .card {
+            border-radius: 2rem;
+            padding: 1.8rem 1.8rem 2rem;
+            color: white;
+            box-shadow: 0 18px 30px -10px rgba(0,40,60,0.3);
+            display: flex;
+            flex-direction: column;
+        }
+        .ckd-card {
+            background: linear-gradient(165deg, #0d3d5b, #15597b);
+        }
+        .dm-card {
+            background: linear-gradient(165deg, #1a5238, #1f704a);
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem 0.8rem;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            padding-bottom: 0.8rem;
+        }
+        .card-header h2 {
+            font-size: 1.6rem;
+            font-weight: 650;
+            margin: 0;
+        }
+        .study-ref {
+            font-size: 0.9rem;
+            background: rgba(255,255,255,0.15);
+            padding: 0.3rem 1rem;
+            border-radius: 30px;
+        }
+        .result-number {
+            font-size: 2.8rem;
+            font-weight: 800;
+            line-height: 1.1;
+            margin: 0.5rem 0 0.2rem;
+        }
+        .result-detail {
+            font-size: 1.1rem;
+            opacity: 0.95;
+            margin-bottom: 0.5rem;
+        }
+        .ci-light {
+            font-size: 1rem;
+            opacity: 0.8;
+            margin-bottom: 1rem;
+        }
+        .projection-box {
+            background: rgba(255,255,255,0.1);
+            border-radius: 1.2rem;
+            padding: 1rem;
+            margin: 1rem 0;
+            border-left: 4px solid rgba(255,255,255,0.6);
+        }
+        .badge {
+            display: inline-block;
+            padding: 0.3rem 1rem;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(4px);
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .badge-purple { background: #9f65c0; }
+        .badge-yellow { background: #d99f2b; color: #1f1f1f; }
+        .badge-red { background: #bc3f31; }
+        .ref-note {
+            background: #ecf3f8;
+            padding: 1.2rem 2rem;
+            border-radius: 2rem;
+            font-size: 0.95rem;
+            color: #1d4a62;
+            border-left: 7px solid #0b3d5f;
+            margin: 2rem 0 1.5rem;
+        }
+        .method-box {
+            background: #e2ebf3;
+            border-radius: 2rem;
+            padding: 1.5rem 2rem;
+            font-size: 0.95rem;
+            color: #0c364b;
+            border: 1px solid #b6d2e3;
+        }
+        .clinician-note {
+            font-size: 0.9rem;
+            color: #4a6a7c;
+            margin-left: 0.5rem;
+            font-weight: normal;
+        }
+        .print-footer {
+            display: none;
+        }
+        .explain-box {
+            margin-top: 2rem;
+            padding: 1.2rem 1.8rem;
+            background: #e9f2fa;
+            border-radius: 1.2rem;
+            border-left: 6px solid #0b3d5f;
+            font-size: 1rem;
+            line-height: 1.6;
+            color: #0b2b3f;
+        }
+        .explain-box p {
+            margin: 0 0 0.5rem 0;
+        }
+        .explain-box ul {
+            margin: 0.5rem 0 0 1.2rem;
+            padding-left: 0;
+        }
+        .explain-box li {
+            margin-bottom: 0.5rem;
+        }
+        @media print {
+            .input-panel, .calc-btn, .reset-btn, .print-btn, .button-group, .ref-note, .method-box {
+                display: none;
+            }
+            .print-footer {
+                display: block;
+                margin-top: 2rem;
+                padding-top: 1rem;
+                border-top: 1px solid #ccc;
+                text-align: center;
+                color: #666;
+            }
+            .card {
+                break-inside: avoid;
+            }
+        }
+        @media (max-width: 800px) {
+            .results-grid { grid-template-columns: 1fr; }
+            .calculator { padding: 1.5rem; }
+        }
+    </style><style>
+html[data-theme="dark"] body{background:#091422!important;color:#e5edf7!important}
+html[data-theme="dark"] .calculator{background:#111f32!important;color:#e5edf7!important}
+html[data-theme="dark"] h1{color:#f1f5ff!important}
+html[data-theme="dark"] .title-em{background:#243b56!important;color:#dcf7ff!important}
+html[data-theme="dark"] .framing-note,html[data-theme="dark"] .input-panel,html[data-theme="dark"] .ref-note,html[data-theme="dark"] .method-box,html[data-theme="dark"] .explain-box{background:#1c3149!important;color:#edf5ff!important;border-color:#397da1!important}
+html[data-theme="dark"] .input-label,html[data-theme="dark"] .range-hint,html[data-theme="dark"] .clinician-note{color:#dcecff!important}
+html[data-theme="dark"] .input-field{background:#0b1728!important;color:#fff!important;border-color:#6ca8c9!important}
+html[data-theme="dark"] .tooltip-text{background:#28415e!important}
+</style><style>
+html,body{width:100%!important;max-width:100%!important;overflow-x:hidden!important;box-sizing:border-box!important}
+*,*:before,*:after{box-sizing:border-box}
+@media(max-width:680px){body{padding:10px!important}.calculator-container,.calculator{max-width:100%!important;width:100%!important;margin-left:auto!important;margin-right:auto!important}.calculator-header h1,h1{overflow-wrap:anywhere}.results-grid{grid-template-columns:minmax(0,1fr)!important}.input-panel{padding:1rem!important}.input-row{max-width:100%}.input-label{min-width:0!important;max-width:100%;flex-wrap:wrap}.input-field{max-width:100%;width:100%}.button-group button{min-width:0!important;flex:1 1 100%}.card{min-width:0}.card-header{min-width:0}.card-header h2{overflow-wrap:anywhere}}
+@media print{html,body{overflow:visible!important}}
+</style>
+</head><body>
+
+
+<div class="calculator">
+    <h1>
+        🧬 Periodontal‑Mediated Renal and Glycemic Impact Calculator
+        <span class="title-em">PISA‑RG</span>
+    </h1>
+
+    <!-- FRAMING NOTE -->
+    <div class="framing-note">
+        <p style="margin: 0 0 0.75rem 0; font-weight: 600;">📋 Understanding your results</p>
+        <p><strong>Your current clinical and lab values may already include the impact of inflammation from gum disease.</strong> The estimates below show what your values might be without it — and the potential benefit of periodontal treatment.</p>
+    </div>
+
+    <!-- INPUT PANEL -->
+    <div class="input-panel">
+        <div class="input-row">
+            <span class="input-label">
+                📏 Your PISA 
+                <div class="tooltip">
+                    <span class="tooltip-icon">?</span>
+                    <span class="tooltip-text">
+                        <strong>Periodontal Inflamed Surface Area</strong><br>
+                        A measure of gum inflammation calculated from pocket depths, bleeding on probing, and gum recession. Higher values indicate more severe inflammation.<br>
+                        <em>Maximum: 5000 mm²</em>
+                    </span>
+                </div>
+                <span class="clinician-note">(measured by your dentist or periodontist)</span>:
+            </span>
+            <input type="number" id="pisa" class="input-field" step="1" min="0" max="5000" placeholder="e.g., 500">
+            <span class="unit-badge">mm²</span>
+            <span class="range-hint">(max 5000)</span>
+        </div>
+        <div class="input-row">
+            <span class="input-label">
+                🎂 Your age
+                <div class="tooltip">
+                    <span class="tooltip-icon">?</span>
+                    <span class="tooltip-text">
+                        <strong>Age</strong><br>
+                        Used only for interpreting results — not for calculations. Helps tailor the "accelerated aging" message to your age group.
+                    </span>
+                </div>:
+            </span>
+            <input type="number" id="patientAge" class="input-field" step="1" min="18" max="120" placeholder="e.g., 55">
+            <span class="unit-badge" style="background:#6c757d;">years</span>
+            <span class="range-hint">(for messaging only)</span>
+        </div>
+        <div class="input-row">
+            <span class="input-label">
+                🩸 Your current HbA1c
+                <div class="tooltip">
+                    <span class="tooltip-icon">?</span>
+                    <span class="tooltip-text">
+                        <strong>Hemoglobin A1c</strong><br>
+                        A measure of your average blood sugar levels over the past 2-3 months. Higher values indicate poorer glycemic control.<br>
+                        <em>Maximum: 20.0%</em>
+                    </span>
+                </div>:
+            </span>
+            <input type="number" id="currentHba1c" class="input-field" step="0.1" min="0" max="20" placeholder="e.g., 7.0">
+            <span class="unit-badge" style="background:#1a5238;">%</span>
+            <span class="range-hint">(max 20)</span>
+        </div>
+        <div class="input-row">
+            <span class="input-label">
+                🫀 Your current eGFR
+                <div class="tooltip">
+                    <span class="tooltip-icon">?</span>
+                    <span class="tooltip-text">
+                        <strong>Estimated Glomerular Filtration Rate</strong><br>
+                        A measure of kidney function. Higher values indicate better kidney function. Normal is &gt;90 ml/min.<br>
+                        <em>Maximum: 150 ml/min</em>
+                    </span>
+                </div>:
+            </span>
+            <input type="number" id="currentEgfr" class="input-field" step="1" min="0" max="150" placeholder="e.g., 90">
+            <span class="unit-badge" style="background:#0d3d5b;">ml/min</span>
+            <span class="range-hint">(max 150)</span>
+        </div>
+        <div class="button-group">
+            <button class="calc-btn" id="calcBtn">→ CALCULATE</button>
+            <button class="reset-btn" id="resetBtn">↺ RESET</button>
+            <button class="print-btn" id="printBtn">🖨️ SAVE/PRINT</button>
+        </div>
+        <div id="warningMessage" class="warning-stack"></div>
+    </div>
+
+    <!-- RESULTS GRID -->
+    <div class="results-grid">
+        <!-- KIDNEY CARD -->
+        <div class="card ckd-card">
+            <div class="card-header">
+                <h2>🫀 Kidney • eGFR</h2>
+                <span class="study-ref">Onabanjo, Nwhator, Arogundade et al., 2025</span>
+            </div>
+            <div class="result-number" id="egfrEffectAbs">—</div>
+            <div class="result-detail" id="egfrEffectRel"></div>
+            <div class="ci-light" id="egfrCI"></div>
+            <div class="projection-box" id="egfrProjection">
+                <strong>Without inflammation:</strong> —
+            </div>
+            <div id="egfrContext"></div>
+        </div>
+
+        <!-- DIABETES CARD -->
+        <div class="card dm-card">
+            <div class="card-header">
+                <h2>🩸 Blood sugar • HbA1c</h2>
+                <span class="study-ref">Nesse, Linde, Abbas et al., 2009</span>
+            </div>
+            <div class="result-number" id="hba1cEffectAbs">—</div>
+            <div class="result-detail" id="hba1cEffectRel"></div>
+            <div class="ci-light" id="hba1cCI"></div>
+            <div class="projection-box" id="hba1cProjection">
+                <strong>Without inflammation:</strong> —
+            </div>
+            <div id="hba1cContext"></div>
+        </div>
+    </div>
+
+    <!-- DYNAMIC EXPLANATION BOX -->
+    <div class="explain-box" id="explainBox">
+        <p style="margin: 0 0 0.5rem 0; font-weight: 700;">📘 What these results mean for you:</p>
+        <div id="dynamicExplanation">
+            <p style="margin: 0.3rem 0;">Enter your values and click CALCULATE to see your personalized explanation.</p>
+        </div>
+    </div>
+
+    <!-- PRINT FOOTER -->
+    <div class="print-footer">
+        <p>PISA‑RG Calculator Results — Generated on <span id="printDate"></span></p>
+    </div>
+
+    <!-- FOOTNOTES -->
+    <div class="ref-note">
+        ⓘ CKD study (Onabanjo, Nwhator, Arogundade et al.,2025) PISA range: 0–1992 mm². HbA1c projections capped at physiological minimum 4.0%. eGFR projections capped at minimum 0 ml/min. Maximum input values: PISA 5000 mm², HbA1c 20%, eGFR 150 ml/min.<br>
+        ⓘ Kidney aging benchmark: Normal age-related decline ≈ 1 ml/min/year (Lindeman et al., 1985, Baltimore Longitudinal Study of Aging). Decline &gt;5 ml/min/year defines "kidney accelerated aging" (Xu et al. 2024, Clin Interv Aging. PMID: 38974512). Age is used only for messaging, not calculations.
+    </div>
+    <div class="method-box">
+        <strong>📘 How estimates are derived</strong><br>
+        • <strong>eGFR:</strong> β = –0.017 per mm² (95% CI –0.026 to –0.008) — adjusted for age, sex, SES, hypertension (Onabanjo et al., 2025, Table 1). Without inflammation = current eGFR + (0.017 × PISA), minimum 0 ml/min.<br>
+        • <strong>HbA1c:</strong> β = +0.003 per mm² (95% CI 0.001–0.005). Without inflammation = current HbA1c − (0.003 × PISA), minimum 4.0%.<br>
+        • <strong>Relative effect:</strong> (absolute effect ÷ current value) × 100%.<br>
+        • <strong>Metformin comparison:</strong> Absolute increase compared to 1.0–1.5% reduction (ADA 2025).<br>
+        • <strong>Age decline translation:</strong> Years of age-related decline = (absolute eGFR reduction) ÷ 1 ml/min/year — a metaphor for effect size, not an addition of age.
+    </div>
+</div>
+
+<script>
+document.getElementById('calcBtn').addEventListener('click', updateCalculator);
+document.getElementById('resetBtn').addEventListener('click', resetCalculator);
+document.getElementById('printBtn').addEventListener('click', printResults);
+window.addEventListener('load', function() {
+    document.getElementById('printDate').textContent = new Date().toLocaleDateString();
+});
+
+function resetCalculator() {
+    document.getElementById('pisa').value = '';
+    document.getElementById('patientAge').value = '';
+    document.getElementById('currentHba1c').value = '';
+    document.getElementById('currentEgfr').value = '';
+    document.getElementById('warningMessage').innerHTML = '';
+    
+    // Reset result displays
+    document.getElementById('egfrEffectAbs').innerHTML = '—';
+    document.getElementById('egfrEffectRel').innerHTML = '';
+    document.getElementById('egfrCI').innerHTML = '';
+    document.getElementById('egfrProjection').innerHTML = '<strong>Without inflammation:</strong> —';
+    document.getElementById('egfrContext').innerHTML = '';
+    
+    document.getElementById('hba1cEffectAbs').innerHTML = '—';
+    document.getElementById('hba1cEffectRel').innerHTML = '';
+    document.getElementById('hba1cCI').innerHTML = '';
+    document.getElementById('hba1cProjection').innerHTML = '<strong>Without inflammation:</strong> —';
+    document.getElementById('hba1cContext').innerHTML = '';
+    
+    // Reset explanation
+    document.getElementById('dynamicExplanation').innerHTML = '<p style="margin: 0.3rem 0;">Enter your values and click CALCULATE to see your personalized explanation.</p>';
+}
+
+function printResults() {
+    window.print();
+}
+
+function updateCalculator() {
+    const pisa = parseFloat(document.getElementById('pisa').value);
+    const patientAge = parseFloat(document.getElementById('patientAge').value);
+    const currentHba1c = parseFloat(document.getElementById('currentHba1c').value);
+    const currentEgfr = parseFloat(document.getElementById('currentEgfr').value);
+    const warnDiv = document.getElementById('warningMessage');
+
+    // Check if inputs are valid
+    if (isNaN(pisa) || pisa === '') {
+        warnDiv.innerHTML = '<div class="warning-soft">⚠️ Please enter your PISA value (measured by your dentist).</div>';
+        return;
+    }
+    if (isNaN(patientAge) || patientAge === '') {
+        warnDiv.innerHTML = '<div class="warning-soft">⚠️ Please enter your age (for message tailoring).</div>';
+        return;
+    }
+    if (isNaN(currentHba1c) || currentHba1c === '') {
+        warnDiv.innerHTML = '<div class="warning-soft">⚠️ Please enter your current HbA1c.</div>';
+        return;
+    }
+    if (isNaN(currentEgfr) || currentEgfr === '') {
+        warnDiv.innerHTML = '<div class="warning-soft">⚠️ Please enter your current eGFR.</div>';
+        return;
+    }
+
+    // Check if values exceed maximums
+    if (pisa > 5000) {
+        warnDiv.innerHTML = '<div class="warning-hard">⚠️ PISA exceeds maximum (5000 mm²). Please enter a valid value.</div>';
+        return;
+    }
+    if (currentHba1c > 20) {
+        warnDiv.innerHTML = '<div class="warning-hard">⚠️ HbA1c exceeds maximum (20%). Please enter a valid value.</div>';
+        return;
+    }
+    if (currentEgfr > 150) {
+        warnDiv.innerHTML = '<div class="warning-hard">⚠️ eGFR exceeds maximum (150 ml/min). Please enter a valid value.</div>';
+        return;
+    }
+
+    // ----- WARNINGS (for values within range but above study limits) -----
+    let warn = '';
+    if (pisa > 10000) {
+        warn = '<div class="warning-hard">⚠️⚠️ PISA > 10,000 mm² — far beyond any study. Not reliable.</div>';
+    } else if (pisa > 5000) {
+        warn = '<div class="warning-soft">⚠️ PISA > 5,000 mm² — extrapolated. Interpret with caution.</div>';
+    } else if (pisa > 1992) {
+        warn = '<div class="warning-soft">📊 PISA above CKD study range (max 1992 mm²). True relationship may differ.</div>';
+    }
+    warnDiv.innerHTML = warn;
+
+    // ----- KIDNEY CALCULATIONS -----
+    const egfrEffectAbs = pisa * 0.017;               // absolute reduction (ml/min)
+    const egfrEffectAbsLower = pisa * 0.008;          // upper CI bound (using 0.008 for precision)
+    const egfrEffectAbsUpper = pisa * 0.026;          // lower CI bound
+    const egfrEffectRel = (egfrEffectAbs / currentEgfr) * 100;  // % of current
+
+    // ----- eGFR minimum cap -----
+    let egfrWithout = currentEgfr + egfrEffectAbs;
+    let egfrNote = '';
+
+    if (egfrWithout < 0) {
+        egfrWithout = 0;
+        egfrNote = '<br><span style="font-size:0.9rem;">⚠️ Model projects below physiological range — minimum 0 mL/min shown.</span>';
+    }
+
+    document.getElementById('egfrEffectAbs').innerHTML = `−${egfrEffectAbs.toFixed(1)} ml/min`;
+    document.getElementById('egfrEffectRel').innerHTML = `(${egfrEffectRel.toFixed(1)}% of current eGFR)`;
+    document.getElementById('egfrCI').innerHTML = `95% CI: −${egfrEffectAbsUpper.toFixed(1)} to −${egfrEffectAbsLower.toFixed(1)} ml/min`;
+    document.getElementById('egfrProjection').innerHTML = `<strong>Without inflammation:</strong> ${egfrWithout.toFixed(0)} ml/min` + egfrNote;
+
+    // Kidney context with age-appropriate messaging
+    let egfrCtx = '<span class="badge">β –0.017 per mm²</span> ';
+    
+    // Years of age-related decline (metaphor only)
+    const yearsAgeDecline = egfrEffectAbs / 1.0;
+    egfrCtx += `<span class="badge badge-yellow">📊 ${yearsAgeDecline.toFixed(1)} years of age-related decline (metaphor for effect size)</span><br>`;
+    
+    // Age-appropriate messaging (using Xu 2024 threshold) — MODIFICATION 1
+    if (patientAge >= 40) {
+        if (egfrEffectAbs > 5) {
+            egfrCtx += '<span class="badge badge-red">⚠️ This estimated difference exceeds the "kidney accelerated aging" benchmark (>5 mL/min/year). This is a magnitude comparison — it shows the potential impact is as large as a year of accelerated decline, not a prediction of your yearly loss.</span><br>';
+        }
+    } else {
+        // Age <40
+        if (egfrEffectAbs > 1) {
+            egfrCtx += '<span class="badge badge-red">⚠️ At your age, kidney function should be stable. Any decline >1 ml/min/year is abnormal — this effect size is concerning.</span><br>';
+        }
+        if (egfrEffectAbs > 5) {
+            egfrCtx += '<span class="badge badge-red">⚠️ This level of decline is extremely concerning for someone under 40 — it suggests inflammation may be having a major impact.</span><br>';
+        }
+    }
+    
+    // Pharmacologic comparisons (UPDATED with graded ACE inhibitor response)
+    if (egfrEffectAbs >= 20) {
+        egfrCtx += '<span class="badge badge-purple">⚕️ Effect size substantially exceeds typical ACE inhibitor effect (8–10 ml/min reduction)</span>';
+    } else if (egfrEffectAbs >= 10) {
+        egfrCtx += '<span class="badge badge-purple">⚕️ Comparable to ACE inhibitor effect (8–10 ml/min reduction)</span>';
+    } else if (egfrEffectAbs >= 4) {
+        egfrCtx += '<span class="badge badge-purple">⚕️ Similar to SGLT2 inhibitor effect (4–6 ml/min reduction)</span>';
+    }
+    document.getElementById('egfrContext').innerHTML = egfrCtx;
+
+    // ----- DIABETES CALCULATIONS -----
+    const hba1cEffectAbs = pisa * 0.003;               // absolute increase (pp)
+    const hba1cLower = pisa * 0.001;
+    const hba1cUpper = pisa * 0.005;
+    const hba1cEffectRel = (hba1cEffectAbs / currentHba1c) * 100;  // % of current
+
+    let hba1cWithout = currentHba1c - hba1cEffectAbs;
+    let hba1cNote = '';
+
+    // MODIFICATION 2
+    if (hba1cWithout < 4.0) {
+        hba1cWithout = 4.0;
+        hba1cNote = '<br><span style="font-size:0.9rem;">⚠️ Model projects below physiological range — minimum 4.0% shown. This reflects the biological limit of HbA1c and suggests the relationship may not be strictly linear at very high levels of inflammation.</span>';
+    }
+
+    document.getElementById('hba1cEffectAbs').innerHTML = `+${hba1cEffectAbs.toFixed(2)} pp`;
+    document.getElementById('hba1cEffectRel').innerHTML = `(${hba1cEffectRel.toFixed(1)}% of current HbA1c)`;
+    document.getElementById('hba1cCI').innerHTML = `95% CI: ${hba1cLower.toFixed(2)} to ${hba1cUpper.toFixed(2)} pp`;
+    document.getElementById('hba1cProjection').innerHTML = `<strong>Without inflammation:</strong> ${hba1cWithout.toFixed(1)}%` + hba1cNote;
+
+    // Diabetes context + metformin comparison
+    let dmCtx = '<span class="badge">β +0.003 per mm²</span> ';
+    dmCtx += '<span class="badge">333 mm² → +1.0 pp</span><br>';
+
+    if (hba1cEffectAbs < 1.0) {
+        dmCtx += `<span class="badge badge-purple">⚕️ Increase (${hba1cEffectAbs.toFixed(2)} pp) is less than metformin reduction (1.0–1.5%)</span>`;
+    } else if (hba1cEffectAbs <= 1.5) {
+        dmCtx += `<span class="badge badge-purple">⚕️ Increase similar in magnitude to metformin reduction (1.0–1.5%)</span>`;
+    } else {
+        dmCtx += `<span class="badge badge-purple">⚕️ Increase greater than metformin reduction (1.0–1.5%)</span>`;
+    }
+    document.getElementById('hba1cContext').innerHTML = dmCtx;
+    
+    // ----- DYNAMIC EXPLANATION -----
+    let explainHTML = '';
+    
+    if (!isNaN(pisa) && pisa > 0 && !isNaN(currentEgfr) && !isNaN(currentHba1c)) {
+        explainHTML = `<ul style="margin: 0.5rem 0 0 1.2rem; padding-left: 0;">`;
+        
+        // Estimated difference explanation
+        explainHTML += `<li style="margin-bottom: 0.5rem;"><strong>Estimated difference:</strong> `;
+        explainHTML += `Your eGFR is estimated to be <strong>${egfrEffectAbs.toFixed(1)} mL/min lower</strong> `;
+        explainHTML += `and your HbA1c is <strong>${hba1cEffectAbs.toFixed(1)} percentage points higher</strong> `;
+        explainHTML += `in association with your current level of gum inflammation (PISA = ${pisa} mm²).</li>`;
+        
+        // Without inflammation explanation
+        explainHTML += `<li style="margin-bottom: 0.5rem;"><strong>Without inflammation:</strong> `;
+        explainHTML += `If your gum disease were successfully treated (and all else equal), `;
+        explainHTML += `your eGFR might move toward <strong>${egfrWithout.toFixed(0)} mL/min</strong> `;
+        if (hba1cWithout >= 4.0) {
+            explainHTML += `and your HbA1c might move toward <strong>${hba1cWithout.toFixed(1)}%</strong>. `;
+        } else {
+            explainHTML += `and your HbA1c might move toward <strong>4.0%</strong> (the physiological minimum, as the model projects below this). `;
+        }
+        explainHTML += `This is an estimate, not a guarantee.</li>`;
+        
+        // Years of decline metaphor
+        explainHTML += `<li style="margin-bottom: 0.5rem;"><strong>Years of age-related decline (metaphor):</strong> `;
+        explainHTML += `The ${egfrEffectAbs.toFixed(1)} mL/min difference in your eGFR is as large as `;
+        explainHTML += `<strong>${yearsAgeDecline.toFixed(1)} years</strong> of normal kidney aging. `;
+        explainHTML += `This is a way to grasp the size of the effect — it is <strong>not a prediction</strong> that your kidneys will decline at this rate.</li>`;
+        
+        // Medication comparisons
+        explainHTML += `<li style="margin-bottom: 0.5rem;"><strong>Medication comparisons:</strong> `;
+        
+        // eGFR medication comparison
+        if (egfrEffectAbs >= 20) {
+            explainHTML += `Your eGFR difference (<strong>${egfrEffectAbs.toFixed(1)} mL/min</strong>) substantially exceeds the typical effect of ACE inhibitors (8–10 mL/min reduction). `;
+        } else if (egfrEffectAbs >= 10) {
+            explainHTML += `Your eGFR difference (<strong>${egfrEffectAbs.toFixed(1)} mL/min</strong>) is comparable to the effect of ACE inhibitors (8–10 mL/min reduction). `;
+        } else if (egfrEffectAbs >= 4) {
+            explainHTML += `Your eGFR difference (<strong>${egfrEffectAbs.toFixed(1)} mL/min</strong>) is similar to the effect of SGLT2 inhibitors (4–6 mL/min reduction). `;
+        }
+        
+        // HbA1c drug comparison
+        if (hba1cEffectAbs < 1.0) {
+            explainHTML += `Your HbA1c difference (<strong>${hba1cEffectAbs.toFixed(1)} pp</strong>) is less than the reduction seen with metformin (1.0–1.5%).`;
+        } else if (hba1cEffectAbs <= 1.5) {
+            explainHTML += `Your HbA1c difference (<strong>${hba1cEffectAbs.toFixed(1)} pp</strong>) is similar in magnitude to the reduction seen with metformin (1.0–1.5%).`;
+        } else {
+            explainHTML += `Your HbA1c difference (<strong>${hba1cEffectAbs.toFixed(1)} pp</strong>) is greater than the reduction seen with metformin (1.0–1.5%).`;
+        }
+        explainHTML += ` These are magnitude comparisons, not exact matches.</li>`;
+        
+        explainHTML += `</ul>`;
+    } else {
+        explainHTML = `<p style="margin: 0.3rem 0;">Enter your values and click CALCULATE to see your personalized explanation.</p>`;
+    }
+    
+    document.getElementById('dynamicExplanation').innerHTML = explainHTML;
+    
+    // Update print date
+    document.getElementById('printDate').textContent = new Date().toLocaleDateString();
+}
+</script><script>
+(function(){
+ const CHANNEL='gum-to-vitals-2026';
+ const report=function(){let h=Math.max(document.documentElement.scrollHeight,document.body?document.body.scrollHeight:0);parent.postMessage({channel:CHANNEL,type:'height',id:window.name,height:h},'*')};
+ const theme=function(mode){document.documentElement.setAttribute('data-theme',mode);let b=document.getElementById('themeToggle');if(b){b.setAttribute('aria-pressed',String(mode==='dark'));let i=document.getElementById('themeToggleIcon'),l=document.getElementById('themeToggleLabel');if(i)i.className=mode==='dark'?'fas fa-sun':'fas fa-moon';if(l)l.textContent=mode==='dark'?'Light':'Dark';}};
+ window.addEventListener('message',function(ev){if(ev.source!==parent||!ev.data||ev.data.channel!==CHANNEL)return;if(ev.data.type==='theme')theme(ev.data.value);if(ev.data.type==='print')window.print();});
+ window.addEventListener('load',function(){report();if(window.ResizeObserver)new ResizeObserver(report).observe(document.body);new MutationObserver(report).observe(document.body,{childList:true,subtree:true,characterData:true});
+ if(window.name==='gtv-ers'){let t=document.getElementById('themeToggle');if(t)t.addEventListener('click',function(){setTimeout(function(){parent.postMessage({channel:CHANNEL,type:'theme-changed',value:document.documentElement.getAttribute('data-theme')},'*')},0)});}
+ });
+ window.addEventListener('resize',report);
+})();
+</script></body></html>
