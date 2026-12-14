@@ -13,7 +13,8 @@ function caveat(){
     ?'Educational estimate only; this is not a diagnosis and should not be used to change treatment or medicines.'
     :'Interpret with the stated Methods, assumptions, confidence intervals, study population, references and limitations.';
 }
-function institutionName(){try{var q=new URLSearchParams(location.search).get('institution');if(q)return q;}catch(e){}return window.__gtvInstitutionName||'';}\nfunction announce(t){var s=qs('gtv-raf-v1-status');if(s)s.textContent=t;}
+function institutionName(){try{var q=new URLSearchParams(location.search).get('institution');if(q)return q;}catch(e){}return window.__gtvInstitutionName||'';}
+function announce(t){var s=qs('gtv-raf-v1-status');if(s)s.textContent=t;}
 function ersData(){
   var f=qs('gtv-frame-ers-2026');if(!f)return null;
   try{
@@ -48,7 +49,10 @@ function collectInputs(d){
 function report(which){
   var data=which==='ers'?ersData():rgData();if(!data)return null;
   var title=mode()==='patient'?'Gum-to-Vitals Educational Discussion Summary':'Gum-to-Vitals Teaching / Case Discussion Report';
-  var inst=institutionName();\n  return [\n    title,\n    inst?('Licensed institution: '+inst):null,
+  var inst=institutionName();
+  return [
+    title,
+    inst?('Licensed institution: '+inst):null,
     'Calculator: '+data.name,
     'Generated: '+new Date().toLocaleString(),
     'Mode: '+(mode()==='patient'?'Patient/Public':'Professional/Teaching & Research'),
@@ -75,7 +79,12 @@ function copyText(t){
   });
 }
 function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
-function printText(t){\n  var w=window.open('','_blank');if(!w){announce('Print window was blocked. Use Copy instead.');return;}var inst=institutionName(),wm=inst?'<div class="gtv-wm">Licensed to '+escapeHtml(inst)+'</div>':'';\n  w.document.open();\n  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Gum-to-Vitals Report</title><style>body{font-family:Arial,sans-serif;max-width:800px;margin:32px auto;line-height:1.5;padding:0 20px;position:relative}pre{white-space:pre-wrap;font-family:inherit;position:relative;z-index:2}.gtv-wm{position:fixed;inset:42% 0 auto 0;text-align:center;transform:rotate(-30deg);font-size:44px;font-weight:700;color:rgba(0,0,0,.07);z-index:1;pointer-events:none}</style></head><body>'+wm+'<pre>'+escapeHtml(t+(inst?'\\n\\nInstitutional licence issued exclusively to '+inst+'. Not transferable.\\nhttps://theperiodontalprofessor.com/blog/':''))+'</pre></body></html>');\n  w.document.close();w.focus();w.print();\n}
+function printText(t){
+  var w=window.open('','_blank');if(!w){announce('Print window was blocked. Use Copy instead.');return;}var inst=institutionName(),wm=inst?'<div class="gtv-wm">Licensed to '+escapeHtml(inst)+'</div>':'';
+  w.document.open();
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Gum-to-Vitals Report</title><style>body{font-family:Arial,sans-serif;max-width:800px;margin:32px auto;line-height:1.5;padding:0 20px;position:relative}pre{white-space:pre-wrap;font-family:inherit;position:relative;z-index:2}.gtv-wm{position:fixed;inset:42% 0 auto 0;text-align:center;transform:rotate(-30deg);font-size:44px;font-weight:700;color:rgba(0,0,0,.07);z-index:1;pointer-events:none}</style></head><body>'+wm+'<pre>'+escapeHtml(t+(inst?'\\n\\nInstitutional licence issued exclusively to '+inst+'. Not transferable.\\nhttps://theperiodontalprofessor.com/blog/':''))+'</pre></body></html>');
+  w.document.close();w.focus();w.print();
+}
 function speak(which){
   var data=which==='ers'?ersData():rgData();if(!data){announce('Calculate '+(which==='ers'?'ERS':'PISA-RG')+' first.');return;}
   if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){announce('Voice is not supported in this browser.');return;}
@@ -127,7 +136,9 @@ function init(){
   card.appendChild(row3);
   var det=el('details','gtv-raf-v1-provenance'),sum=el('summary',null,null,'Version, Methods & provenance');det.appendChild(sum);
   var prov=el('p',null,'gtv-raf-v1-note','Gum-to-Vitals contains two independent calculators, ERS and PISA-RG; no combined score. Scientific calculations remain in the existing GumToVitals Calculator scientific core (#2126) and are not modified by this presentation module. Methods, assumptions, references and limitations are those displayed within each calculator. Platform verification date: '+new Date().toLocaleDateString()+'. This is a platform verification date, not a scientific validation or review date. This module does not store calculator values or results.');
-  det.appendChild(prov);card.appendChild(det);\n  var more=el('p',null,'gtv-raf-v1-note');more.appendChild(document.createTextNode('For broader oral–systemic topics beyond these two calculators, '));var a=el('a',null,null,'read The Periodontal Professor Blog');a.href='https://theperiodontalprofessor.com/blog/';a.target='_blank';a.rel='noopener';more.appendChild(a);more.appendChild(document.createTextNode('.'));card.appendChild(more);\n  var status=el('div','gtv-raf-v1-status','gtv-raf-v1-note');status.setAttribute('aria-live','polite');card.appendChild(status);
+  det.appendChild(prov);card.appendChild(det);
+  var more=el('p',null,'gtv-raf-v1-note');more.appendChild(document.createTextNode('For broader oral–systemic topics beyond these two calculators, '));var a=el('a',null,null,'read The Periodontal Professor Blog');a.href='https://theperiodontalprofessor.com/blog/';a.target='_blank';a.rel='noopener';more.appendChild(a);more.appendChild(document.createTextNode('.'));card.appendChild(more);
+  var status=el('div','gtv-raf-v1-status','gtv-raf-v1-note');status.setAttribute('aria-live','polite');card.appendChild(status);
   panel.appendChild(card);
   ['gtv-frame-ers-2026','gtv-frame-rg-2026'].forEach(function(id){var f=qs(id);if(f)f.addEventListener('load',function(){updateAvailability();var k='standard';try{k=localStorage.getItem('gtv_text_size')||'standard';}catch(e){}setSize(k);});});
   var k='standard';try{k=localStorage.getItem('gtv_text_size')||'standard';}catch(e){}setSize(k);
