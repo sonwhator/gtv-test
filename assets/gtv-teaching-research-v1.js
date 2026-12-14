@@ -14,14 +14,53 @@ function printText(t,status){var w=window.open('','_blank');if(!w){status.textCo
 function detail(title){var d=el('details',null,'gtv-trx-v1-detail'),s=el('summary',null,null,title);d.appendChild(s);return d;}
 function bullets(items){var ul=el('ul');items.forEach(function(x){var li=el('li',null,null,x);ul.appendChild(li);});return ul;}
 function addCase(parent,title,values,questions){var d=detail(title);d.appendChild(el('p',null,'gtv-trx-v1-note','Simulated teaching case. Enter the values into the relevant calculator and use the calculator’s own output.'));d.appendChild(el('p',null,null,values));d.appendChild(el('p',null,'gtv-trx-v1-q','Questions: '+questions));parent.appendChild(d);}
-function updateVisibility(){var root=id('gtv-trx-v1-root');if(root)root.style.display=mode()==='professional'?'block':'none';}
+function accessLevel(){
+  var b=document.body;
+  if((b&&b.classList.contains('logged-in')&&b.classList.contains('admin-bar'))||id('wpadminbar'))return 'admin';
+  if(window.__gtvAccessLevel==='licensed'||window.__gtvLicensed===true||window.GTV_LICENSE_VALID===true)return 'licensed';
+  return 'public';
+}
+function updateVisibility(){
+  var root=id('gtv-trx-v1-root');
+  if(root)root.style.display=mode()==='professional'?'block':'none';
+}
 function init(){
   var panel=id('gtv-enhance-v1-panel');
   if(!panel){if(++attempts<maxAttempts)setTimeout(init,200);return;}
   if(id('gtv-trx-v1-root'))return;
   window.__gtvTeachingExternalV1=true;
   var style=el('style','gtv-trx-v1-style');style.textContent='.gtv-trx-v1-root{margin-top:1rem;padding:1rem;border:1px solid #d0d5dd;border-radius:10px;background:#fff}.gtv-trx-v1-detail{margin:.55rem 0;padding:.5rem .7rem;border:1px solid #eaecf0;border-radius:8px}.gtv-trx-v1-detail summary{font-weight:700;cursor:pointer}.gtv-trx-v1-row{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0}.gtv-trx-v1-btn{padding:.55rem .8rem;border:1px solid #98a2b3;border-radius:7px;background:#f8fafc;cursor:pointer}.gtv-trx-v1-btn:focus{outline:3px solid currentColor;outline-offset:2px}.gtv-trx-v1-note{font-size:.92em;color:#475467}.gtv-trx-v1-q{font-style:italic}.gtv-trx-v1-answer{margin:.35rem 0 .7rem;padding:.5rem;background:#f8fafc;border-radius:6px}@media(max-width:600px){.gtv-trx-v1-row{flex-direction:column}.gtv-trx-v1-btn{width:100%}}';document.head.appendChild(style);
-  var root=el('section','gtv-trx-v1-root','gtv-trx-v1-root');root.appendChild(el('h3',null,null,'Teaching & Research Resources'));root.appendChild(el('p',null,'gtv-trx-v1-note','Professional/Teaching & Research Mode resources. These materials do not alter either calculator.'));
+  var level=accessLevel();
+  var root=el('section','gtv-trx-v1-root','gtv-trx-v1-root');
+  if(level==='public'){
+    root.appendChild(el('h3',null,null,'Professional / Teaching & Research Mode'));
+    root.appendChild(el('p',null,'gtv-trx-v1-note','Designed for universities, faculties, teaching hospitals, postgraduate programmes and research groups. Full Teaching & Research resources require an institutional/faculty licence.'));
+    var preview=detail('Preview: What the faculty mode includes');
+    preview.open=true;
+    preview.appendChild(bullets([
+      'Structured learning outcomes for oral-systemic teaching.',
+      'Faculty guidance and 30 / 60 / 90 minute teaching formats.',
+      'A six-case simulated case bank with guided interpretation.',
+      'Student worksheet, discussion questions and formative assessment.',
+      'Research-use guidance covering Methods, assumptions, reproducibility and limitations.'
+    ]));
+    root.appendChild(preview);
+    var sample=detail('Sample teaching case');
+    sample.open=true;
+    sample.appendChild(el('p',null,'gtv-trx-v1-note','Illustrative preview only.'));
+    sample.appendChild(el('p',null,null,'ERS sample: Age 52; Female; SBP 132; DBP 82; CRP 2.5; Diabetes No; Smoking 0. Compare PISA 400 with PISA 1600 while holding the other values constant.'));
+    sample.appendChild(el('p',null,'gtv-trx-v1-q','Teaching prompt: What changes and what does not? Why is this comparison educational rather than proof that periodontal treatment will reduce vascular events by a specific amount?'));
+    root.appendChild(sample);
+    var licence=detail('Institutional / Faculty Access');
+    licence.open=true;
+    licence.appendChild(el('p',null,null,'Licensed faculty access unlocks the complete teaching formats, six-case bank, learner worksheet, discussion prompts, formative assessment, copy/print resources and research-use guide.'));
+    root.appendChild(licence);
+    panel.appendChild(root);
+    var pp=id('gtv-enh-v1-btn-patient'),ppr=id('gtv-enh-v1-btn-professional');if(pp)pp.addEventListener('click',updateVisibility);if(ppr)ppr.addEventListener('click',updateVisibility);window.addEventListener('storage',function(e){if(e.key==='gtv_audience_mode')updateVisibility();});
+    updateVisibility();
+    return;
+  }
+  root.appendChild(el('h3',null,null,'Teaching & Research Resources'));root.appendChild(el('p',null,'gtv-trx-v1-note','Professional/Teaching & Research Mode resources. These materials do not alter either calculator.'));
   var outcomes=detail('Learning Outcomes');outcomes.appendChild(bullets([
     'Explain why periodontal inflammatory burden may be considered in oral-systemic health discussions.',
     'Distinguish ERS from PISA-RG and state that the two calculators are independent and must not be combined into one score.',
