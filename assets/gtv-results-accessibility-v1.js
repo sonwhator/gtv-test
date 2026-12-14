@@ -1,0 +1,145 @@
+(function(){
+'use strict';
+if(window.__gtvExternalResultsA11yV1)return;
+var tries=0, maxTries=50;
+function qs(id){return document.getElementById(id);}
+function el(tag,id,cls,text){var n=document.createElement(tag);if(id)n.id=id;if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
+function mode(){
+  try{var m=localStorage.getItem('gtv_audience_mode');if(m==='patient'||m==='professional')return m;}catch(e){}
+  var p=qs('gtv-enh-v1-btn-patient');return p&&p.getAttribute('aria-pressed')==='true'?'patient':'professional';
+}
+function caveat(){
+  return mode()==='patient'
+    ?'Educational estimate only; this is not a diagnosis and should not be used to change treatment or medicines.'
+    :'Interpret with the stated Methods, assumptions, confidence intervals, study population, references and limitations.';
+}
+function announce(t){var s=qs('gtv-raf-v1-status');if(s)s.textContent=t;}
+function ersData(){
+  var f=qs('gtv-frame-ers-2026');if(!f)return null;
+  try{
+    var d=f.contentDocument,w=f.contentWindow,r=d&&d.getElementById('result');
+    if(!r||!r.classList.contains('visible')||!r.innerText.trim())return null;
+    return {doc:d,text:(w.__ersSummaryText||r.innerText||'').trim(),name:'ERS'};
+  }catch(e){return null;}
+}
+function rgData(){
+  var f=qs('gtv-frame-rg-2026');if(!f)return null;
+  try{
+    var d=f.contentDocument, e=d&&d.getElementById('egfrEffectAbs');
+    if(!e||!e.textContent||e.textContent.trim()===''||e.textContent.trim()==='—')return null;
+    var parts=[],dyn=d.getElementById('dynamicExplanation');
+    if(dyn&&dyn.innerText.trim())parts.push(dyn.innerText.trim());
+    ['.card.ckd-card','.card.dm-card'].forEach(function(sel){var x=d.querySelector(sel);if(x&&x.innerText.trim())parts.push(x.innerText.trim());});
+    return {doc:d,text:parts.join('\n\n').trim(),name:'PISA-RG'};
+  }catch(e){return null;}
+}
+function collectInputs(d){
+  var out=[];
+  Array.prototype.forEach.call(d.querySelectorAll('input:not([type="hidden"]):not([type="button"]):not([type="submit"]),select,textarea'),function(x){
+    var label='';
+    if(x.id){var l=d.querySelector('label[for="'+x.id+'"]');if(l)label=l.innerText.trim();}
+    if(!label&&x.closest){var w=x.closest('label');if(w)label=w.innerText.replace(x.value||'','').trim();}
+    if(!label)label=x.name||x.id||'Field';
+    var val=x.tagName==='SELECT'?(x.options[x.selectedIndex]?x.options[x.selectedIndex].text:''):x.value;
+    if(val!==undefined&&String(val).trim()!=='')out.push(label+': '+String(val).trim());
+  });
+  return out;
+}
+function report(which){
+  var data=which==='ers'?ersData():rgData();if(!data)return null;
+  var title=mode()==='patient'?'Gum-to-Vitals Educational Discussion Summary':'Gum-to-Vitals Teaching / Case Discussion Report';
+  return [
+    title,
+    'Calculator: '+data.name,
+    'Generated: '+new Date().toLocaleString(),
+    'Mode: '+(mode()==='patient'?'Patient/Public':'Professional/Teaching & Research'),
+    '',
+    'Entered values',
+    collectInputs(data.doc).join('\n')||'No entered values available.',
+    '',
+    'Current result',
+    data.text,
+    '',
+    'Interpretation / safety',
+    caveat(),
+    '',
+    'Provenance',
+    'Gum-to-Vitals contains two independent calculators. No combined score is produced.',
+    'Authoritative Methods, references and limitations are those displayed within the calculator.',
+    'This is an educational/teaching discussion report, not an EHR or diagnostic record.'
+  ].join('\n');
+}
+function copyText(t){
+  if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t);
+  return new Promise(function(res,rej){
+    try{var ta=el('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();res();}catch(e){rej(e);}
+  });
+}
+function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function printText(t){
+  var w=window.open('','_blank');if(!w){announce('Print window was blocked. Use Copy instead.');return;}
+  w.document.open();
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Gum-to-Vitals Report</title><style>body{font-family:Arial,sans-serif;max-width:800px;margin:32px auto;line-height:1.5;padding:0 20px}pre{white-space:pre-wrap;font-family:inherit}</style></head><body><pre>'+escapeHtml(t)+'</pre></body></html>');
+  w.document.close();w.focus();w.print();
+}
+function speak(which){
+  var data=which==='ers'?ersData():rgData();if(!data){announce('Calculate '+(which==='ers'?'ERS':'PISA-RG')+' first.');return;}
+  if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){announce('Voice is not supported in this browser.');return;}
+  window.speechSynthesis.cancel();
+  var u=new SpeechSynthesisUtterance(caveat()+' '+data.text);u.rate=.9;
+  u.onend=function(){announce('Result voice finished.');};u.onerror=function(){announce('Voice playback error.');};
+  announce('Speaking '+data.name+' result.');window.speechSynthesis.speak(u);
+}
+function setSize(key){
+  var map={standard:'100%',large:'112.5%',xlarge:'125%'},v=map[key]||map.standard;
+  var p=qs('gtv-enhance-v1-panel');if(p)p.style.fontSize=v;
+  ['gtv-frame-ers-2026','gtv-frame-rg-2026'].forEach(function(id){var f=qs(id);try{if(f&&f.contentDocument)f.contentDocument.documentElement.style.fontSize=v;}catch(e){}});
+  ['standard','large','xlarge'].forEach(function(k){var b=qs('gtv-raf-v1-size-'+k);if(b)b.setAttribute('aria-pressed',String(k===key));});
+  try{localStorage.setItem('gtv_text_size',key);}catch(e){}
+  announce('Text size set to '+(key==='xlarge'?'Extra large':key.charAt(0).toUpperCase()+key.slice(1))+'.');
+}
+function updateAvailability(){
+  var e=!!ersData(),r=!!rgData();
+  ['hear','copy','print'].forEach(function(a){var b=qs('gtv-raf-v1-ers-'+a);if(b)b.disabled=!e;});
+  ['hear','copy','print'].forEach(function(a){var b=qs('gtv-raf-v1-rg-'+a);if(b)b.disabled=!r;});
+}
+function addButton(parent,id,text,fn){var b=el('button',id,'gtv-raf-v1-btn',text);b.type='button';b.addEventListener('click',fn);parent.appendChild(b);return b;}
+function init(){
+  var panel=qs('gtv-enhance-v1-panel'),wrap=qs('gtv-integrated-2026');
+  if(!panel||!wrap){if(++tries<maxTries)setTimeout(init,200);return;}
+  if(qs('gtv-raf-v1-card'))return;
+  window.__gtvExternalResultsA11yV1=true;
+  var style=el('style','gtv-raf-v1-style');
+  style.textContent='.gtv-raf-v1-card{margin-top:1rem;padding:1rem;border:1px solid #d0d5dd;border-radius:10px;background:#fff}.gtv-raf-v1-row{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0}.gtv-raf-v1-btn{padding:.55rem .8rem;border:1px solid #98a2b3;border-radius:7px;background:#f8fafc;cursor:pointer}.gtv-raf-v1-btn:focus{outline:3px solid currentColor;outline-offset:2px}.gtv-raf-v1-btn:disabled{opacity:.45;cursor:not-allowed}.gtv-raf-v1-note{font-size:.9em;color:#475467}.gtv-raf-v1-card details{margin-top:.8rem}@media(max-width:600px){.gtv-raf-v1-row{flex-direction:column}.gtv-raf-v1-btn{width:100%}}';
+  document.head.appendChild(style);
+  var card=el('section','gtv-raf-v1-card','gtv-raf-v1-card');card.appendChild(el('h3',null,null,'Results & Reports'));
+  card.appendChild(el('p',null,'gtv-raf-v1-note','These controls read the current calculator outputs; they do not recalculate or store results.'));
+  var row1=el('div',null,'gtv-raf-v1-row');
+  addButton(row1,'gtv-raf-v1-ers-hear','Hear ERS result',function(){speak('ers');});
+  addButton(row1,'gtv-raf-v1-rg-hear','Hear PISA-RG result',function(){speak('rg');});
+  addButton(row1,'gtv-raf-v1-stop','Stop result voice',function(){if('speechSynthesis'in window)window.speechSynthesis.cancel();announce('Voice stopped.');});
+  card.appendChild(row1);
+  var row2=el('div',null,'gtv-raf-v1-row');
+  addButton(row2,'gtv-raf-v1-ers-copy','Copy ERS report',function(){var t=report('ers');if(!t){announce('Calculate ERS first.');return;}copyText(t).then(function(){announce('ERS report copied.');});});
+  addButton(row2,'gtv-raf-v1-ers-print','Print ERS report',function(){var t=report('ers');if(!t){announce('Calculate ERS first.');return;}printText(t);});
+  addButton(row2,'gtv-raf-v1-rg-copy','Copy PISA-RG report',function(){var t=report('rg');if(!t){announce('Calculate PISA-RG first.');return;}copyText(t).then(function(){announce('PISA-RG report copied.');});});
+  addButton(row2,'gtv-raf-v1-rg-print','Print PISA-RG report',function(){var t=report('rg');if(!t){announce('Calculate PISA-RG first.');return;}printText(t);});
+  card.appendChild(row2);
+  card.appendChild(el('h4',null,null,'Text size'));
+  var row3=el('div',null,'gtv-raf-v1-row');
+  addButton(row3,'gtv-raf-v1-size-standard','Standard',function(){setSize('standard');});
+  addButton(row3,'gtv-raf-v1-size-large','Large',function(){setSize('large');});
+  addButton(row3,'gtv-raf-v1-size-xlarge','Extra large',function(){setSize('xlarge');});
+  card.appendChild(row3);
+  var det=el('details','gtv-raf-v1-provenance'),sum=el('summary',null,null,'Version, Methods & provenance');det.appendChild(sum);
+  var prov=el('p',null,'gtv-raf-v1-note','Gum-to-Vitals contains two independent calculators, ERS and PISA-RG; no combined score. Scientific calculations remain in the existing GumToVitals Calculator scientific core (#2126) and are not modified by this presentation module. Methods, assumptions, references and limitations are those displayed within each calculator. Platform verification date: '+new Date().toLocaleDateString()+'. This is a platform verification date, not a scientific validation or review date. This module does not store calculator values or results.');
+  det.appendChild(prov);card.appendChild(det);
+  var status=el('div','gtv-raf-v1-status','gtv-raf-v1-note');status.setAttribute('aria-live','polite');card.appendChild(status);
+  panel.appendChild(card);
+  ['gtv-frame-ers-2026','gtv-frame-rg-2026'].forEach(function(id){var f=qs(id);if(f)f.addEventListener('load',function(){updateAvailability();var k='standard';try{k=localStorage.getItem('gtv_text_size')||'standard';}catch(e){}setSize(k);});});
+  var k='standard';try{k=localStorage.getItem('gtv_text_size')||'standard';}catch(e){}setSize(k);
+  updateAvailability();
+  var c=0,t=setInterval(function(){updateAvailability();if(++c>=80)clearInterval(t);},500);
+}
+init();
+})();
