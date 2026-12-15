@@ -41,6 +41,9 @@ function ersData(){
   }
 }
 function rgData(){
+  if(window.__gtvRGResultState&&window.__gtvRGResultState.ready){
+    return {doc:null,text:window.__gtvRGResultState.text||'PISA-RG calculation completed.',name:'PISA-RG'};
+  }
   var f=qs('gtv-frame-rg-2026');if(!f)return null;
   try{
     var w=f.contentWindow,d=f.contentDocument||(w&&w.document),e=d&&d.getElementById('egfrEffectAbs');
@@ -57,6 +60,7 @@ function rgData(){
 }
 function collectInputs(d){
   var out=[];
+  if(!d||!d.querySelectorAll)return out;
   Array.prototype.forEach.call(d.querySelectorAll('input:not([type="hidden"]):not([type="button"]):not([type="submit"]),select,textarea'),function(x){
     var label='';
     if(x.id){var l=d.querySelector('label[for="'+x.id+'"]');if(l)label=l.innerText.trim();}
@@ -185,6 +189,15 @@ function wireCalculatorFrame(id,which){
   attach();
 }
 function addButton(parent,id,text,fn){var b=el('button',id,'gtv-raf-v1-btn',text);b.type='button';b.addEventListener('click',fn);parent.appendChild(b);return b;}
+window.addEventListener('message',function(ev){
+  var f=qs('gtv-frame-rg-2026');
+  if(!f||ev.source!==f.contentWindow||!ev.data||ev.data.channel!=='gum-to-vitals-2026'||ev.data.type!=='gtv-result-state')return;
+  window.__gtvRGResultState={
+    ready:!!ev.data.ready,
+    text:ev.data.text?String(ev.data.text):''
+  };
+  scheduleAvailability();
+});
 function init(){
   var panel=qs('gtv-enhance-v1-panel'),wrap=qs('gtv-integrated-2026');
   if(!panel||!wrap){if(++tries<maxTries)setTimeout(init,200);return;}
