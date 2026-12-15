@@ -106,23 +106,9 @@ function printText(t){
   w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Gum-to-Vitals Report</title><style>body{font-family:Arial,sans-serif;max-width:800px;margin:32px auto;line-height:1.5;padding:0 20px;position:relative}pre{white-space:pre-wrap;font-family:inherit;position:relative;z-index:2}.gtv-wm{position:fixed;inset:42% 0 auto 0;text-align:center;transform:rotate(-30deg);font-size:44px;font-weight:700;color:rgba(0,0,0,.07);z-index:1;pointer-events:none}</style></head><body>'+wm+'<pre>'+escapeHtml(t+(inst?'\\n\\nInstitutional licence issued exclusively to '+inst+'. Not transferable.\\nhttps://theperiodontalprofessor.com/blog/':''))+'</pre></body></html>');
   w.document.close();w.focus();w.print();
 }
-var voiceRunId=0;
 function stopVoice(){
-  voiceRunId++;
   if('speechSynthesis'in window)window.speechSynthesis.cancel();
-  window.__gtvCurrentUtterance=null;
   announce('Voice stopped.');
-}
-function compactVoiceText(which,data){
-  var t=String((data&&data.text)||'').replace(/\s+/g,' ').trim();
-  if(which==='ers'&&data&&data.doc){
-    try{
-      var w=qs('gtv-frame-ers-2026').contentWindow;
-      if(w&&w.__ersSummaryText)t=String(w.__ersSummaryText).replace(/\s+/g,' ').trim();
-    }catch(e){}
-  }
-  if(t.length>1200)t=t.slice(0,1200).replace(/\s+\S*$/,'')+'.';
-  return caveat()+' '+t;
 }
 function speak(which){
   var data=which==='ers'?ersData():rgData();
@@ -131,31 +117,21 @@ function speak(which){
     announce('Voice is not supported in this browser.');
     return;
   }
-  var text=compactVoiceText(which,data);
-  if(!text.trim()){announce('No result text is available to read.');return;}
-  voiceRunId++;
-  try{
-    if(window.speechSynthesis.paused)window.speechSynthesis.resume();
-    var u=new SpeechSynthesisUtterance(text);
-    u.lang='en-US';
-    u.rate=.9;
-    u.pitch=1;
-    u.volume=1;
-    window.__gtvCurrentUtterance=u;
-    u.onstart=function(){announce('Speaking '+data.name+' result.');};
-    u.onend=function(){window.__gtvCurrentUtterance=null;announce('Result voice finished.');};
-    u.onerror=function(e){
-      window.__gtvCurrentUtterance=null;
-      var err=e&&e.error?String(e.error):'unknown';
-      announce('Voice playback error: '+err+'.');
-    };
-    // Do not cancel, delay or queue chunks here. Some Android browsers
-    // require speech to begin directly from the user's tap.
-    window.speechSynthesis.speak(u);
-  }catch(e){
+  window.speechSynthesis.cancel();
+  var u=new SpeechSynthesisUtterance(caveat()+' '+data.text);
+  u.rate=.9;
+  window.__gtvCurrentUtterance=u;
+  u.onend=function(){
     window.__gtvCurrentUtterance=null;
-    announce('Voice playback error: '+(e&&e.name?e.name:'unknown')+'.');
-  }
+    announce('Result voice finished.');
+  };
+  u.onerror=function(e){
+    window.__gtvCurrentUtterance=null;
+    var err=e&&e.error?String(e.error):'unknown';
+    announce('Voice playback error: '+err+'.');
+  };
+  announce('Speaking '+data.name+' result.');
+  window.speechSynthesis.speak(u);
 }
 function setSize(key){
   var map={standard:'100%',large:'112.5%',xlarge:'125%'},v=map[key]||map.standard;
