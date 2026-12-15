@@ -16,17 +16,29 @@ function caveat(){
 function institutionName(){try{var q=new URLSearchParams(location.search).get('institution');if(q)return q;}catch(e){}return window.__gtvInstitutionName||'';}
 function announce(t){var s=qs('gtv-raf-v1-status');if(s)s.textContent=t;}
 function ersData(){
-  var f=qs('gtv-frame-ers-2026');if(!f)return null;
+  var f=qs('gtv-frame-ers-2026'),card=qs('gtv-raf-v1-card');
+  if(!f){if(card)card.setAttribute('data-ers-debug','no-frame');return null;}
   try{
-    var w=f.contentWindow,d=f.contentDocument||(w&&w.document),r=d&&d.getElementById('result');
+    var w=f.contentWindow,d=f.contentDocument||(w&&w.document);
+    if(!d){if(card)card.setAttribute('data-ers-debug','no-document');return null;}
+    var r=d.getElementById('result'),copy=d.getElementById('copyBtn');
     var summary=(w&&w.__ersSummaryText?String(w.__ersSummaryText):'').trim();
     var resultText=(r&&r.innerText?String(r.innerText):'').trim();
-    // Recognize a completed calculation from its generated summary/result itself.
-    // Do not depend on a presentation CSS class such as "visible".
-    if(!summary&&!resultText)return null;
-    if(!summary&&resultText.indexOf('Total ERS Score')===-1&&resultText.indexOf('Endothelial Risk Assessment')===-1)return null;
-    return {doc:d,text:(summary||resultText).trim(),name:'ERS'};
-  }catch(e){return null;}
+    if(card)card.setAttribute('data-ers-debug',
+      'doc=1;result='+(r?1:0)+';summary='+(summary?1:0)+';text='+(resultText?1:0)+';copy='+(copy?1:0)+';copyDisabled='+(copy?String(!!copy.disabled):'na'));
+    // A completed ERS can be recognized by its generated summary, rendered result,
+    // or by the calculator's own Copy Summary control becoming enabled.
+    var completed=!!summary ||
+      (resultText&&(resultText.indexOf('Total ERS Score')!==-1||resultText.indexOf('Endothelial Risk Assessment')!==-1)) ||
+      (copy&&copy.disabled===false);
+    if(!completed)return null;
+    var text=(summary||resultText).trim();
+    if(!text&&r)text=(r.textContent||'').trim();
+    return {doc:d,text:text||'ERS calculation completed.',name:'ERS'};
+  }catch(e){
+    if(card)card.setAttribute('data-ers-debug','error='+(e&&e.name?e.name:'unknown')+':'+(e&&e.message?e.message:''));
+    return null;
+  }
 }
 function rgData(){
   var f=qs('gtv-frame-rg-2026');if(!f)return null;
