@@ -183,7 +183,15 @@ function init(){
   ['gtv-frame-ers-2026','gtv-frame-rg-2026'].forEach(function(id){var f=qs(id);if(f)f.addEventListener('load',function(){updateAvailability();var k='standard';try{k=localStorage.getItem('gtv_text_size')||'standard';}catch(e){}setSize(k);});});
   var k='standard';try{k=localStorage.getItem('gtv_text_size')||'standard';}catch(e){}setSize(k);
   updateAvailability();
-  // Keep report controls synchronized for the full page session.\n  // Results may be calculated long after initial page load or after switching calculators,\n  // so a finite startup poll can leave Hear/Copy/Print stale until refresh.\n  setInterval(function(){\n    if(document.visibilityState!=='hidden')updateAvailability();\n  },1000);\n  document.addEventListener('visibilitychange',function(){\n    if(document.visibilityState!=='hidden')updateAvailability();\n  });
+  // Keep report controls synchronized for the full page session.
+  // Results may be calculated long after initial page load or after switching calculators,
+  // so a finite startup poll can leave Hear/Copy/Print stale until refresh.
+  setInterval(function(){
+    if(document.visibilityState!=='hidden')updateAvailability();
+  },1000);
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState!=='hidden')updateAvailability();
+  });
 }
 init();
 })();
