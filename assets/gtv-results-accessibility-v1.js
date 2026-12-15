@@ -107,45 +107,55 @@ function printText(t){
   w.document.close();w.focus();w.print();
 }
 var voiceRunId=0;
-function speechChunks(t){
-  var text=String(t||'').replace(/\s+/g,' ').trim(),out=[];
-  while(text.length>220){
-    var cut=Math.max(text.lastIndexOf('. ',220),text.lastIndexOf('; ',220),text.lastIndexOf(', ',220),text.lastIndexOf(' ',220));
-    if(cut<80)cut=220;
-    out.push(text.slice(0,cut+1).trim());
-    text=text.slice(cut+1).trim();
-  }
-  if(text)out.push(text);
-  return out;
-}
 function stopVoice(){
   voiceRunId++;
   if('speechSynthesis'in window)window.speechSynthesis.cancel();
+  window.__gtvCurrentUtterance=null;
   announce('Voice stopped.');
 }
+function compactVoiceText(which,data){
+  var t=String((data&&data.text)||'').replace(/\s+/g,' ').trim();
+  if(which==='ers'&&data&&data.doc){
+    try{
+      var w=qs('gtv-frame-ers-2026').contentWindow;
+      if(w&&w.__ersSummaryText)t=String(w.__ersSummaryText).replace(/\s+/g,' ').trim();
+    }catch(e){}
+  }
+  if(t.length>1200)t=t.slice(0,1200).replace(/\s+\S*$/,'')+'.';
+  return caveat()+' '+t;
+}
 function speak(which){
-  var data=which==='ers'?ersData():rgData();if(!data){announce('Calculate '+(which==='ers'?'ERS':'PISA-RG')+' first.');return;}
-  if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){announce('Voice is not supported in this browser.');return;}
-  var run=++voiceRunId,parts=speechChunks(caveat()+' '+data.text),i=0;
-  window.speechSynthesis.cancel();
-  if(!parts.length){announce('No result text is available to read.');return;}
-  if(window.speechSynthesis.paused){try{window.speechSynthesis.resume();}catch(e){}}
-  function next(){
-    if(run!==voiceRunId)return;
-    if(i>=parts.length){announce('Result voice finished.');return;}
-    var u=new SpeechSynthesisUtterance(parts[i++]);u.rate=.9;
-    u.onend=function(){next();};
+  var data=which==='ers'?ersData():rgData();
+  if(!data){announce('Calculate '+(which==='ers'?'ERS':'PISA-RG')+' first.');return;}
+  if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){
+    announce('Voice is not supported in this browser.');
+    return;
+  }
+  var text=compactVoiceText(which,data);
+  if(!text.trim()){announce('No result text is available to read.');return;}
+  voiceRunId++;
+  try{
+    if(window.speechSynthesis.paused)window.speechSynthesis.resume();
+    var u=new SpeechSynthesisUtterance(text);
+    u.lang='en-US';
+    u.rate=.9;
+    u.pitch=1;
+    u.volume=1;
+    window.__gtvCurrentUtterance=u;
+    u.onstart=function(){announce('Speaking '+data.name+' result.');};
+    u.onend=function(){window.__gtvCurrentUtterance=null;announce('Result voice finished.');};
     u.onerror=function(e){
+      window.__gtvCurrentUtterance=null;
       var err=e&&e.error?String(e.error):'unknown';
-      if(err==='canceled'||err==='interrupted')return;
       announce('Voice playback error: '+err+'.');
     };
+    // Do not cancel, delay or queue chunks here. Some Android browsers
+    // require speech to begin directly from the user's tap.
     window.speechSynthesis.speak(u);
+  }catch(e){
+    window.__gtvCurrentUtterance=null;
+    announce('Voice playback error: '+(e&&e.name?e.name:'unknown')+'.');
   }
-  announce('Speaking '+data.name+' result.');
-  // Start the first utterance synchronously from the user's tap.
-  // This is required by some mobile browsers, especially Android Chrome/WebView.
-  next();
 }
 function setSize(key){
   var map={standard:'100%',large:'112.5%',xlarge:'125%'},v=map[key]||map.standard;
