@@ -18,19 +18,28 @@ function announce(t){var s=qs('gtv-raf-v1-status');if(s)s.textContent=t;}
 function ersData(){
   var f=qs('gtv-frame-ers-2026');if(!f)return null;
   try{
-    var d=f.contentDocument,w=f.contentWindow,r=d&&d.getElementById('result');
-    if(!r||!r.classList.contains('visible')||!r.innerText.trim())return null;
-    return {doc:d,text:(w.__ersSummaryText||r.innerText||'').trim(),name:'ERS'};
+    var w=f.contentWindow,d=f.contentDocument||(w&&w.document),r=d&&d.getElementById('result');
+    var summary=(w&&w.__ersSummaryText?String(w.__ersSummaryText):'').trim();
+    var resultText=(r&&r.innerText?String(r.innerText):'').trim();
+    // Recognize a completed calculation from its generated summary/result itself.
+    // Do not depend on a presentation CSS class such as "visible".
+    if(!summary&&!resultText)return null;
+    if(!summary&&resultText.indexOf('Total ERS Score')===-1&&resultText.indexOf('Endothelial Risk Assessment')===-1)return null;
+    return {doc:d,text:(summary||resultText).trim(),name:'ERS'};
   }catch(e){return null;}
 }
 function rgData(){
   var f=qs('gtv-frame-rg-2026');if(!f)return null;
   try{
-    var d=f.contentDocument, e=d&&d.getElementById('egfrEffectAbs');
-    if(!e||!e.textContent||e.textContent.trim()===''||e.textContent.trim()==='—')return null;
-    var parts=[],dyn=d.getElementById('dynamicExplanation');
-    if(dyn&&dyn.innerText.trim())parts.push(dyn.innerText.trim());
+    var w=f.contentWindow,d=f.contentDocument||(w&&w.document),e=d&&d.getElementById('egfrEffectAbs');
+    var eText=(e&&e.textContent?String(e.textContent):'').trim();
+    var dyn=d&&d.getElementById('dynamicExplanation');
+    var dynText=(dyn&&dyn.innerText?String(dyn.innerText):'').trim();
+    if((!eText||eText==='—')&&(!dynText||/enter your values/i.test(dynText)))return null;
+    var parts=[];
+    if(dynText&&!/enter your values/i.test(dynText))parts.push(dynText);
     ['.card.ckd-card','.card.dm-card'].forEach(function(sel){var x=d.querySelector(sel);if(x&&x.innerText.trim())parts.push(x.innerText.trim());});
+    if(!parts.length&&eText&&eText!=='—')parts.push('eGFR effect: '+eText);
     return {doc:d,text:parts.join('\n\n').trim(),name:'PISA-RG'};
   }catch(e){return null;}
 }
