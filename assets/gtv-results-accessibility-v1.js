@@ -129,20 +129,23 @@ function speak(which){
   var run=++voiceRunId,parts=speechChunks(caveat()+' '+data.text),i=0;
   window.speechSynthesis.cancel();
   if(!parts.length){announce('No result text is available to read.');return;}
+  if(window.speechSynthesis.paused){try{window.speechSynthesis.resume();}catch(e){}}
   function next(){
     if(run!==voiceRunId)return;
     if(i>=parts.length){announce('Result voice finished.');return;}
     var u=new SpeechSynthesisUtterance(parts[i++]);u.rate=.9;
-    u.onend=function(){setTimeout(next,40);};
+    u.onend=function(){next();};
     u.onerror=function(e){
       var err=e&&e.error?String(e.error):'unknown';
-      if(err==='canceled'||err==='interrupted'){if(run===voiceRunId)setTimeout(next,80);return;}
+      if(err==='canceled'||err==='interrupted')return;
       announce('Voice playback error: '+err+'.');
     };
     window.speechSynthesis.speak(u);
   }
   announce('Speaking '+data.name+' result.');
-  setTimeout(next,80);
+  // Start the first utterance synchronously from the user's tap.
+  // This is required by some mobile browsers, especially Android Chrome/WebView.
+  next();
 }
 function setSize(key){
   var map={standard:'100%',large:'112.5%',xlarge:'125%'},v=map[key]||map.standard;
