@@ -146,6 +146,44 @@ function updateAvailability(){
   ['hear','copy','print'].forEach(function(a){var b=qs('gtv-raf-v1-ers-'+a);if(b)b.disabled=!e;});
   ['hear','copy','print'].forEach(function(a){var b=qs('gtv-raf-v1-rg-'+a);if(b)b.disabled=!r;});
 }
+function scheduleAvailability(){
+  updateAvailability();
+  setTimeout(updateAvailability,50);
+  setTimeout(updateAvailability,250);
+  setTimeout(updateAvailability,700);
+}
+function wireCalculatorFrame(id,which){
+  var f=qs(id);if(!f)return;
+  function attach(){
+    try{
+      var d=f.contentDocument||(f.contentWindow&&f.contentWindow.document);
+      if(!d)return;
+      var calc=d.getElementById(which==='ers'?'calculateBtn':'calcBtn');
+      if(calc&&!calc.__gtvResultsWired){
+        calc.__gtvResultsWired=true;
+        calc.addEventListener('click',scheduleAvailability);
+      }
+      var reset=d.getElementById('resetBtn');
+      if(reset&&!reset.__gtvResultsWired){
+        reset.__gtvResultsWired=true;
+        reset.addEventListener('click',scheduleAvailability);
+      }
+      var target=which==='ers'?d.getElementById('result'):d.getElementById('egfrEffectAbs');
+      if(target&&!target.__gtvResultsObserved&&'MutationObserver'in window){
+        target.__gtvResultsObserved=true;
+        new MutationObserver(scheduleAvailability).observe(target,{
+          childList:true,
+          subtree:true,
+          characterData:true,
+          attributes:true
+        });
+      }
+      scheduleAvailability();
+    }catch(e){}
+  }
+  f.addEventListener('load',attach);
+  attach();
+}
 function addButton(parent,id,text,fn){var b=el('button',id,'gtv-raf-v1-btn',text);b.type='button';b.addEventListener('click',fn);parent.appendChild(b);return b;}
 function init(){
   var panel=qs('gtv-enhance-v1-panel'),wrap=qs('gtv-integrated-2026');
@@ -180,7 +218,9 @@ function init(){
   var more=el('p',null,'gtv-raf-v1-note');more.appendChild(document.createTextNode('For broader oral–systemic topics beyond these two calculators, '));var a=el('a',null,null,'read The Periodontal Professor Blog');a.href='https://theperiodontalprofessor.com/blog/';a.target='_blank';a.rel='noopener';more.appendChild(a);more.appendChild(document.createTextNode('.'));card.appendChild(more);
   var status=el('div','gtv-raf-v1-status','gtv-raf-v1-note');status.setAttribute('aria-live','polite');card.appendChild(status);
   panel.appendChild(card);
-  ['gtv-frame-ers-2026','gtv-frame-rg-2026'].forEach(function(id){var f=qs(id);if(f)f.addEventListener('load',function(){updateAvailability();var k='standard';try{k=localStorage.getItem('gtv_text_size')||'standard';}catch(e){}setSize(k);});});
+  wireCalculatorFrame('gtv-frame-ers-2026','ers');
+  wireCalculatorFrame('gtv-frame-rg-2026','rg');
+  ['gtv-frame-ers-2026','gtv-frame-rg-2026'].forEach(function(id){var f=qs(id);if(f)f.addEventListener('load',function(){scheduleAvailability();var k='standard';try{k=localStorage.getItem('gtv_text_size')||'standard';}catch(e){}setSize(k);});});
   var k='standard';try{k=localStorage.getItem('gtv_text_size')||'standard';}catch(e){}setSize(k);
   updateAvailability();
   // Keep report controls synchronized for the full page session.
