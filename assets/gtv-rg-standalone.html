@@ -568,6 +568,7 @@ function resetCalculator() {
     
     // Reset explanation
     document.getElementById('dynamicExplanation').innerHTML = '<p style="margin: 0.3rem 0;">Enter your values and click CALCULATE to see your personalized explanation.</p>';
+    try{parent.postMessage({channel:'gum-to-vitals-2026',type:'gtv-result-state',calculator:'rg',ready:false,text:''},'*');}catch(e){}
 }
 
 function printResults() {
@@ -769,6 +770,16 @@ function updateCalculator() {
     
     // Update print date
     document.getElementById('printDate').textContent = new Date().toLocaleDateString();
+    try{
+        let parts=[];
+        const dyn=document.getElementById('dynamicExplanation');
+        if(dyn&&dyn.innerText&&dyn.innerText.trim())parts.push(dyn.innerText.trim());
+        ['.card.ckd-card','.card.dm-card'].forEach(function(sel){
+            const x=document.querySelector(sel);
+            if(x&&x.innerText&&x.innerText.trim())parts.push(x.innerText.trim());
+        });
+        parent.postMessage({channel:'gum-to-vitals-2026',type:'gtv-result-state',calculator:'rg',ready:true,text:parts.join('\n\n')},'*');
+    }catch(e){}
 }
 </script><script>
 (function(){
